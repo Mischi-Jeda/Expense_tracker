@@ -134,70 +134,86 @@ switch ($acc_opt) {
     <title>Document</title>
 </head>
 <body>
-    <?php include 'index.php'; ?>
-    <p>Logged in as <?= htmlspecialchars($_SESSION['user_id'] ?? 'guest') ?></p>
-    <?php if ($page === 'acc_overview'): ?>
-        <?php foreach ($accounts as $acc): ?>
-            <div class="account_container" style="display: flex; gap: 10%;">
-                <p><?= htmlspecialchars($acc['account_name']) ?>: ₱ <?= number_format($acc['balance'], 2) ?></p>
-                <form action="" method="post">
-                    <input type="hidden" name="account_id" value="<?= $acc['account_id'] ?>">
-                    <button type="submit" name="acc_opt" value="edit_account">Edit</button>
-                    <button type="submit" name="acc_opt" value="delete_account">Delete</button>
-                    <button type="submit" name="acc_opt" value="view_transactions" formnovalidate>View Transactions</button>
+    <main>
+        <?php include 'index.php'; ?>
+        <?php if ($page === 'acc_overview'): ?>
+            <h2>My Accounts</h2>
+            <?php foreach ($accounts as $acc): ?>
+            <div class="account-item">
+                <div class="account-details">
+                    <?= htmlspecialchars($acc['account_name']) ?>: 
+                    <strong>₱ <?= number_format($acc['balance'], 2) ?></strong>
+                </div>
+                
+                <div class="action-group">
+                    <form method="POST" style="margin: 0;">
+                        <input type="hidden" name="account_id" value="<?= $acc['account_id'] ?>">
+                        <button type="submit" name="acc_opt" value="edit_account" class="btn-secondary">Edit</button>
+                        <button type="submit" name="acc_opt" value="delete_account" class="btn-danger" onclick="return confirm('Delete this account?')">Delete</button>
+                        <button type="submit" name="acc_opt" value="view_transactions">View Transactions</button>
+                    </form>
+                </div>
+            </div>
+            <?php endforeach; ?>
+
+            <div class="add-account-section">
+                <form method="POST">
+                    <button type="submit" name="acc_opt" value="add_account">+ Add Account</button>
                 </form>
             </div>
-        <?php endforeach; ?>
-        <form action="" method="post">
-            <button type="submit" name="acc_opt" value="add_account">Add Account</button>
-        </form>
-    <?php elseif ($page === 'edit_account'): ?>
-        <h2>Edit Account</h2>
-        <form action="" method="post">
-            <input type="hidden" name="account_id" value="<?= $acc['account_id'] ?>">
-            <input type="text" name="account_name" value="<?php echo htmlspecialchars($acc['account_name']) ?>" required>
-            <input type="number" name="balance" value="<?php echo htmlspecialchars($acc['balance']) ?>" step="0.01" required>
-            <button type="submit" name="acc_opt" value="save_account">Save Account</button>
-            <button type="submit" name="acc_opt" value="back" formnovalidate>Back</button>
-        </form>
-    <?php elseif($page === 'add_account'): ?>
-        <h2>Add Account</h2>
-        <form action="" method="post">
-            <input type="text" name="account_name" placeholder="Account Name" required>
-            <input type="number" name="initial_balance" placeholder="Initial Balance" step="0.01" required>
-            <button type="submit" name="acc_opt" value="new_account">Save Account</button>
-            <button type="submit" name="acc_opt" value="back" formnovalidate>Back</button>
-        </form>
-    <?php elseif($page === 'view_transactions'): ?>
+        <?php elseif ($page === 'edit_account'): ?>
+            <h2>Edit Account</h2>
+            <form action="" method="post">
+                <input type="hidden" name="account_id" value="<?= $acc['account_id'] ?>">
+                <input type="text" name="account_name" value="<?php echo htmlspecialchars($acc['account_name']) ?>" required>
+                <input type="number" name="balance" value="<?php echo htmlspecialchars($acc['balance']) ?>" step="0.01" required>
+                <button type="submit" name="acc_opt" value="save_account">Save Account</button>
+                <button type="submit" name="acc_opt" value="back" formnovalidate>Back</button>
+            </form>
+        <?php elseif($page === 'add_account'): ?>
+            <h2>Add Account</h2>
+            <form action="" method="post">
+                <input type="text" name="account_name" placeholder="Account Name" required>
+                <input type="number" name="initial_balance" placeholder="Initial Balance" step="0.01" required>
+                <button type="submit" name="acc_opt" value="new_account">Save Account</button>
+                <button type="submit" name="acc_opt" value="back" formnovalidate>Back</button>
+            </form>
+        <?php elseif($page === 'view_transactions'): ?>
         <h2>Transactions for <?= htmlspecialchars($acc['account_name']) ?></h2>
-        <form method="POST">
-            <input type="hidden" name="account_id" value="<?= $acc['account_id'] ?>">
-            <button type="submit" name="acc_opt" value="back" formnovalidate>Back</button>
-        </form>
-        <?php foreach($transactions as $trans): 
-            $title = htmlspecialchars($trans['title']);
-            $amount = htmlspecialchars($trans['amount']);
-            $transaction_date = htmlspecialchars($trans['transaction_date']);
-            $type = htmlspecialchars($trans['type']);
-        ?>
-
-        <div class="transaction" style="display: flex; gap: 10%;">
-            <h3><?php echo $title?> </h3>
-            <?php if($type==='expense'): ?>
-                <p style="color:red;"> <?php echo "-₱". $amount ?></p>
-            <?php else: ?>
-                <p style="color:green;"><?php echo "₱" . $amount ?></p>
-            <?php endif;?>
-            <p><?php echo $transaction_date ?></p>
-            <p><?php echo $type ?></p>
+        
+        <div>
             <form method="POST">
-                <button type="submit" name="edit" value="edit">Edit</button>
-                <button type="submit" name="edit" value="delete">Delete</button>
+                <input type="hidden" name="account_id" value="<?= $acc['account_id'] ?>">
+                <button type="submit" name="acc_opt" value="back" class="btn-secondary" formnovalidate>Back to Accounts</button>
             </form>
         </div>
-        <hr>
+
+        <?php foreach($transactions as $trans): ?>
+            <div class="transaction-item">
+                <div class="transaction-data">
+                    <span class="transaction-date"><?= htmlspecialchars($trans['transaction_date']) ?></span>
+                    
+                    <span class="transaction-title"><?= htmlspecialchars($trans['title']) ?></span>
+                    
+                    <span class="<?= $trans['type'] === 'expense' ? 'neg' : 'pos' ?>">
+                        <?= ($trans['type'] === 'expense' ? '- ' : '+ ') ?> ₱ <?= number_format($trans['amount'], 2) ?>
+                    </span>
+                    
+                    <span class="transaction-category"><?= ucfirst(htmlspecialchars($trans['type'])) ?></span>
+                </div>
+
+                <div class="action-group">
+                    <form method="POST" style="margin: 0;">
+                        <input type="hidden" name="transaction_id" value="<?= $trans['transaction_id'] ?>">
+                        <button type="submit" name="acc_opt" value="edit_transaction" class="btn-secondary">Edit</button>
+                        <button type="submit" name="acc_opt" value="delete_transaction" class="btn-danger" onclick="return confirm('Delete this transaction?')">Delete</button>
+                    </form>
+                </div>
+            </div>
         <?php endforeach; ?>
     <?php endif; ?>
+
+    </main>
 
 </body>
 </html>

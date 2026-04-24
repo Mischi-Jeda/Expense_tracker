@@ -102,52 +102,86 @@ if (isset($_POST['register'])){
             }
             $error = "Database Error: " . $e->getMessage();
         } 
+
+        if (empty($error)) {
+            try {
+                $pdo->beginTransaction();
+                
+                $sqlUser = 'INSERT INTO "users" (first_name, last_name, username, password) VALUES (?,?,?,?)';
+                $stmt = $pdo->prepare($sqlUser);
+                $stmt->execute([$firstName, $lastName, $userName, password_hash($pass, PASSWORD_DEFAULT)]);
+              
+                $newId = $pdo->lastInsertId();
+
+                $sqlAcc = 'INSERT INTO "accounts" (user_id, account_name, balance) VALUES (?, \'Cash\', 0)';
+                $stmt = $pdo->prepare($sqlAcc);
+                $stmt->execute([$newId]);
+                $newAccId = $pdo->lastInsertId();
+
+                $categories = [
+                    ['Food', 'expense'], ['Transportation', 'expense'], ['Gift', 'expense'],
+                    ['Other', 'expense'], ['Salary', 'income'], ['Allowance', 'income'], ['Other', 'income']
+                ];
+                
+                $sqlCat = 'INSERT INTO "categories" (user_id, account_id, category_name, type) VALUES (?, ?, ?, ?)';
+                $stmt = $pdo->prepare($sqlCat);
+                foreach ($categories as $cat) {
+                    $stmt->execute([$newId, $newAccId, $cat[0], $cat[1]]);
+                }
+
+                $pdo->commit();
+                $error = "Registration successful! You can now log in.";
+                $_SESSION['act'] = 'login';
+            } catch (PDOException $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                $error = "Registration failed. Username might already be taken.";
+            } 
+        }
     }
 }
+
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Login / Register</title>
+    <title>Expense Tracker - Welcome</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
-    <?php if ($error): ?>
-        <div>
-            <?php echo $error; ?>
-        </div>
-    <?php endif; ?>
+<body class="auth-body"> <div class="auth-card">
+        <h1>Expense Tracker</h1>
 
-    <form method="POST">
-        <button type="submit" name="option" value="login_tab" <?= $_SESSION['act'] === 'login' ? 'disabled' : ''; ?>>Login</button>
-        <button type="submit" name="option" value="register_tab" <?= $_SESSION['act'] === 'register' ? 'disabled' : ''; ?>>Register</button>
-    </form>
+        <?php if ($error): ?>
+            <div class="alert alert-error">
+                <?php echo htmlspecialchars($error); ?>
+            </div>
+        <?php endif; ?>
 
-    <hr>
-
-    <?php if ($_SESSION['act'] === 'login'): ?>
-        <h2>Login Form</h2>
-        <form method="POST">
-            <label>Username:</label>
-            <input type="text" name="username" required>
-            <br><br>
-            <label>Password:</label>
-            <input type="password" name="password" required>
-            <br><br>
-            <button type="submit" name="login">Login</button>
+        <form method="POST" class="auth-tabs">
+            <button type="submit" name="option" value="login_tab" <?= $_SESSION['act'] === 'login' ? 'disabled' : ''; ?>>Login</button>
+            <button type="submit" name="option" value="register_tab" <?= $_SESSION['act'] === 'register' ? 'disabled' : ''; ?>>Register</button>
         </form>
-    <?php else: ?>
-        <h2>Register Form</h2>
-        <form method="POST">
-            <input type="text" name="first_name" placeholder="First Name" required><br><br>
-            <input type="text" name="last_name" placeholder="Last Name" required><br><br>
-            <input type="text" name="username" placeholder="Username" required><br><br>
-            <input type="password" name="password" placeholder="Password" required><br><br>
-            <input type="password" name="confirm_password" placeholder="Confirm Password" required><br><br>
-            <button type="submit" name="register">Register</button>
-        </form>
-    <?php endif; ?>
+
+        <?php if ($_SESSION['act'] === 'login'): ?>
+            <h2>Welcome Back</h2>
+            <form method="POST">
+                <input type="text" name="username" placeholder="Username" required>
+                <input type="password" name="password" placeholder="Password" required>
+                <button type="submit" name="login" class="btn-primary">Login</button>
+            </form>
+        <?php else: ?>
+            <h2>Create Account</h2>
+            <form method="POST">
+                <input type="text" name="first_name" placeholder="First Name" required>
+                <input type="text" name="last_name" placeholder="Last Name" required>
+                <input type="text" name="username" placeholder="Username" required>
+                <input type="password" name="password" placeholder="Password" required>
+                <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+                <button type="submit" name="register" class="btn-primary">Register</button>
+            </form>
+        <?php endif; ?>
+    </div>
     
 </body>
 </html>
