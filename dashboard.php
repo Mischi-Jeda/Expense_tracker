@@ -125,7 +125,7 @@ $total_balance = array_sum(array_column($accountList, 'balance'));
 $current_act = $_SESSION['act'] ?? 'expense';
 $cat_type = ($page === 'edit_transaction') ? ($_SESSION['edit_type'] ?? 'expense') : $current_act;
 
-$catStmt = $pdo->prepare("SELECT category_id, category_name FROM categories WHERE user_id = ? AND type = ? ORDER BY category_name ASC");
+$catStmt = $pdo->prepare("SELECT MIN(category_id) as category_id, category_name FROM categories WHERE user_id = ? AND type = ? GROUP BY category_name ORDER BY category_name ASC");
 $catStmt->execute([$user_id, $cat_type]);
 $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
 
