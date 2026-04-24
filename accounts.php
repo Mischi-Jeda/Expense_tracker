@@ -65,32 +65,36 @@ if($acc_opt==='save_account'){
     exit();
 }
 
-if($acc_opt==='delete_account'){
+if($acc_opt === 'delete_account'){
     $acc_id = $_POST['account_id'] ?? null;
 
     if ($acc_id) {
-        $pdo->beginTransaction();
         try {
-            $deleteTrans = $pdo->prepare('DELETE FROM transactions WHERE account_id = ? AND user_id = ?');
-            $deleteTrans->execute([$acc_id, $user_id]);
+            $pdo->beginTransaction();
+            
+            $deleteTrans = $pdo->prepare('DELETE FROM transactions WHERE account_id = ?');
+            $deleteTrans->execute([$acc_id]);
 
-            $deleteCat = $pdo->prepare('DELETE FROM categories WHERE account_id = ? AND user_id = ?');
-            $deleteCat->execute([$acc_id, $user_id]);
+            $deleteOrphanTrans = $pdo->prepare('DELETE FROM transactions WHERE category_id IN (SELECT category_id FROM categories WHERE account_id = ?)');
+            $deleteOrphanTrans->execute([$acc_id]);
+
+            $deleteCat = $pdo->prepare('DELETE FROM categories WHERE account_id = ?');
+            $deleteCat->execute([$acc_id]);
 
             $deleteAcc = $pdo->prepare('DELETE FROM accounts WHERE account_id = ? AND user_id = ?');
             $deleteAcc->execute([$acc_id, $user_id]);
 
             $pdo->commit();
+            
+            header("Location: " . $_SERVER['PHP_SELF']);
+            exit();
+            
         } catch (Exception $e) {
-            $pdo->rollBack();
-            echo "Error deleting: " . $e->getMessage();
+            if($pdo->inTransaction()) $pdo->rollBack();
+            die("Error deleting: " . $e->getMessage());
         }
     }
-
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit();
 }
-
 
 
 switch ($acc_opt) {
